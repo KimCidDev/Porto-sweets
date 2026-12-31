@@ -765,3 +765,9 @@ main { position: relative; z-index: 1; min-height: 70vh; }
 .tbl th { font-weight: 600; }
 a.status { text-decoration: none; }
 @media (max-width: 560px) { .co-review > div { grid-template-columns: 1fr auto; } .co-review dt { grid-column: 1 / -1; } }
+
+/* conteúdo inicial (buscadores e leitores sem JavaScript); o app substitui ao carregar */
+.seo-static { width: min(760px, 100% - 48px); margin: 120px auto 80px; }
+.seo-static h1 { font-size: clamp(2rem, 5vw, 3rem); }
+.seo-static h2 { font-size: 1.5rem; margin-top: 1.6em; }
+.seo-static ul { padding-left: 1.2em; }
