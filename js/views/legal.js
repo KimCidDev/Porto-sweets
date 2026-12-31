@@ -2,7 +2,7 @@
 import { L, t } from '../i18n.js';
 import { FUDGES, CRUSTS, allergens } from '../data.js';
 
-export const CONTATO = 'kim@portosweets.ca';
+export const CONTATO = 'hello@portosweets.ca';
 const ATUALIZADO = { pt: 'Atualizado em 31 de dezembro de 2026.', en: 'Updated December 31, 2026.' };
 
 const PRIVACIDADE = {
