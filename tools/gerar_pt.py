@@ -76,7 +76,11 @@ m = re.search(r'(<script type="application/ld\+json">)(.*?)(</script>)', s, re.S
 ld = json.loads(m.group(2))
 ld['@graph'][0]['inLanguage'] = ['pt-BR', 'en-CA']
 ld['@graph'][1]['description'] = 'Brigadeiros brasileiros feitos sob encomenda em Calgary. O cliente escolhe recheio e crosta e monta a própria combinação.'
-for o, n in zip(ld['@graph'][1]['makesOffer'], (9, 24, 50, 100)): o['itemOffered']['name'] = f'Caixa com {n} brigadeiros'
+for pr in [x for x in ld['@graph'] if x.get('@type') == 'Product']:
+    n = pr['@id'].rsplit('-', 1)[1]
+    pr['name'] = f'Caixa com {n} brigadeiros'
+    pr['description'] = f'{n} brigadeiros brasileiros enrolados à mão, feitos sob encomenda em Calgary. Misture como quiser 10 recheios e 15 crostas, ou sem crosta.'
+    pr['offers']['url'] = 'https://portosweets.ca/pt/'
 s = s[:m.start(2)] + '\n' + json.dumps(ld, ensure_ascii=False, indent=1) + '\n  ' + s[m.end(2):]
 os.makedirs('pt', exist_ok=True)
 open('pt/index.html', 'w', encoding='utf-8').write(s)
