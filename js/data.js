@@ -96,7 +96,8 @@ export const BOXES = [
 ];
 
 export const DELIVERY_FEE = 15;
-export const GST = 0.05;
+// Sem GST enquanto o faturamento estiver abaixo de CA$ 30 mil (pequeno fornecedor). Registrar e voltar a 0.05 quando passar.
+export const GST = 0;
 // Sem endereço público até haver um ponto de retirada real (o local vai na confirmação).
 export const FREE_SHIPPING = 300; // frete grátis a partir deste subtotal (CAD)
 
@@ -152,6 +153,14 @@ export const TESTIMONIALS = [
   { name: 'Juliana R.', city: 'Cochrane, AB', stars: 5,
     text: { pt: 'Montar a caixa no site é viciante. Passei meia hora só apertando o Surpreenda-me.', en: 'Building the box on the site is addictive. I spent half an hour just pressing Surprise me.' } },
 ];
+
+// Alérgenos (cozinha única: todos podem conter traços de castanhas e amendoim)
+const ALG_FUDGE = { chocolate: ['leite', 'soja'], 'choc-pimenta': ['leite', 'soja'], pistache: ['leite', 'soja', 'castanhas'],
+  morango: ['leite', 'soja'], 'erva-mate': ['leite', 'soja'], bergamota: ['leite', 'soja'], 'cha-limao': ['leite', 'soja'],
+  maracuja: ['leite', 'soja'], coco: ['leite'], branquinho: ['leite'] };
+const ALG_CRUST = { granulado: ['leite', 'soja'], lascas: ['leite', 'soja'], caju: ['castanhas'], pistache: ['castanhas'],
+  amendoa: ['castanhas'], amendoim: ['amendoim'] };
+export const allergens = (fudge, crust) => [...new Set([...(ALG_FUDGE[fudge] || ['leite']), ...(ALG_CRUST[crust] || [])])];
 
 export const fudgeById = (id) => FUDGES.find((f) => f.id === id) || FUDGES[0];
 export const crustById = (id) => CRUSTS.find((c) => c.id === id) || CRUSTS[0];

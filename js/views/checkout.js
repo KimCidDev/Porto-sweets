@@ -1,5 +1,6 @@
-import { t, L, money, fmtDate } from '../i18n.js';
-import { productById, boxById, DELIVERY_FEE, FREE_SHIPPING } from '../data.js';
+import { t, L, money, fmtDate, lang } from '../i18n.js';
+import { productById, boxById, DELIVERY_FEE, FREE_SHIPPING, GST } from '../data.js';
+import { criarPedido, disponibilidade, dispoAtual, dispoFalhou, statusPedido } from '../api.js';
 import { ICON, esc, thumbHTML, hydrate, comboName, giftbox, toast } from '../ui.js';
 import { cart, account } from '../store.js';
 import { confetti, splash } from '../paint.js';
@@ -44,7 +45,7 @@ export function renderCart() {
         ${freeBar()}
         <div class="sum-row"><span>${t('cart.subtotal')}</span><b>${money(est.sub)}</b></div>
         <div class="sum-row"><span>${t('co.ship')}</span><b>${est.ship ? money(est.ship) : t('co.free')}</b></div>
-        <div class="sum-row"><span>${t('co.gst')}</span><b>${money(est.gst)}</b></div>
+        ${GST ? `<div class="sum-row"><span>${t('co.gst')}</span><b>${money(est.gst)}</b></div>` : ''}
         <div class="sum-row total"><span>${t('cart.estTotal')}</span><b>${money(est.total)}</b></div>
         <p class="muted small">${t('cart.shipNote')}</p>
         <a class="btn btn-primary btn-wide" href="#/checkout">${ICON.lock} ${t('cart.checkout')}</a>
@@ -69,9 +70,10 @@ export function mountCart(root, params, rerender) {
 }
 
 // ---------------------------------------------------------------- checkout
-const co = { step: 1, name: '', email: '', phone: '', method: 'pickup', address: '', postal: '', date: '', time: '', notes: '' };
-const SLOTS = { pickup: ['10:00–12:00', '12:00–14:00', '14:00–16:00', '16:00–18:00'], delivery: ['12:00–15:00', '15:00–18:00', '18:00–21:00'] };
-const minDate = () => { const d = new Date(); d.setDate(d.getDate() + 2); return d.toISOString().slice(0, 10); };
+const co = { step: 1, name: '', email: '', phone: '', method: 'pickup', address: '', postal: '', date: '', time: '', notes: '', promo: '', consent: false };
+const SLOTS_PADRAO = ['10h–13h', '13h–17h', '17h–20h'];
+const slots = () => dispoAtual()?.janelas?.length ? dispoAtual().janelas : SLOTS_PADRAO;
+const gstRow = (tt) => (GST ? `<div class="sum-row"><span>${t('co.gst')}</span><b>${money(tt.gst)}</b></div>` : '');
 
 function summary() {
   const tt = cart.totals(co.method);
@@ -81,13 +83,23 @@ function summary() {
     <div class="sum-row"><span>${t('cart.subtotal')}</span><b>${money(tt.sub)}</b></div>
     <div class="sum-row"><span>${t('co.ship')}</span><b>${tt.ship ? money(tt.ship) : t('co.free')}</b></div>
     ${co.method === 'delivery' ? freeBar() : ''}
-    <div class="sum-row"><span>${t('co.gst')}</span><b>${money(tt.gst)}</b></div>
+    ${gstRow(tt)}
     <div class="sum-row total"><span>${t('co.total')}</span><b>${money(tt.total)}</b></div>
   </aside>`;
 }
 
 function field(id, label, type = 'text', extra = '') {
   return `<label class="field"><span>${label}</span><input id="${id}" name="${id}" type="${type}" value="${esc(co[id] ?? '')}" ${extra}><em class="err" data-err="${id}"></em></label>`;
+}
+
+function dateField() {
+  const d = dispoAtual();
+  if (!d) return `<label class="field"><span>${t('co.date')}</span><select id="date" disabled><option>${dispoFalhou() ? t('co.offline') : t('co.dateLoading')}</option></select><em class="err" data-err="date">${dispoFalhou() ? `<button type="button" class="btn-text" data-retry>↻</button>` : ''}</em></label>`;
+  const units = cart.items.reduce((s, i) => s + boxById(i.boxId).size * i.qty, 0);
+  const datas = (d.datas || []).filter((x) => x.restante >= units);
+  if (!datas.length) return `<label class="field"><span>${t('co.date')}</span><select id="date" disabled><option>${t('co.dateNone')}</option></select><em class="err" data-err="date"></em></label>`;
+  if (co.date && !datas.some((x) => x.data === co.date)) co.date = '';
+  return `<label class="field"><span>${t('co.date')}</span><select id="date"><option value="">${t('co.datePick')}</option>${datas.map((x) => `<option value="${x.data}" ${co.date === x.data ? 'selected' : ''}>${fmtDate(x.data)}</option>`).join('')}</select><em class="err" data-err="date"></em></label>`;
 }
 
 function stepBody() {
@@ -104,27 +116,30 @@ function stepBody() {
         <label class="method ${co.method === 'delivery' ? 'on' : ''}"><input type="radio" name="method" value="delivery" ${co.method === 'delivery' ? 'checked' : ''}>${ICON.truck}<span><b>${t('co.delivery')}</b><small>${cart.shipping('delivery') ? '+' + money(DELIVERY_FEE) : t('co.free')} · ${t('co.deliveryX', { free: money(FREE_SHIPPING) })}</small></span></label>
       </div>
       ${co.method === 'delivery' ? `<div class="two">${field('address', t('co.address'), 'text', 'autocomplete="street-address"')}${field('postal', t('co.postal'), 'text', 'autocomplete="postal-code" maxlength="7"')}</div>` : ''}
-      <div class="two">${field('date', t('co.date'), 'date', `min="${minDate()}"`)}
-        <label class="field"><span>${t('co.time')}</span><select id="time">${SLOTS[co.method].map((s) => `<option ${co.time === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>
+      <div class="two">${dateField()}
+        <label class="field"><span>${t('co.time')}</span><select id="time">${slots().map((s) => `<option ${co.time === s ? 'selected' : ''}>${s}</option>`).join('')}</select></label></div>
       <label class="field"><span>${t('co.notes')}</span><textarea id="notes" rows="2" placeholder="${esc(t('co.notesPh'))}">${esc(co.notes)}</textarea></label>
       <div class="co-nav"><button class="btn-text" data-back>${ICON.back} ${t('co.back')}</button><button class="btn btn-primary" data-next>${t('co.next')} ${ICON.arrow}</button></div></div>`;
   }
   const tt = cart.totals(co.method);
+  const when = co.method === 'pickup' ? t('co.pickup') : `${t('co.delivery')} · ${esc(co.address)}, ${esc(co.postal.toUpperCase())}`;
   return `<div class="co-step">
-    <p class="demo-note">${t('co.demo')}</p>
-    <div class="stripe">
-      <label class="field"><span>${t('co.card')}</span><div class="card-input"><input id="card" inputmode="numeric" autocomplete="cc-number" placeholder="1234 1234 1234 1234" maxlength="19"><i class="brand" id="brand"></i></div><em class="err" data-err="card"></em></label>
-      <div class="two"><label class="field"><span>${t('co.exp')}</span><input id="exp" inputmode="numeric" autocomplete="cc-exp" placeholder="MM / AA" maxlength="7"><em class="err" data-err="exp"></em></label>
-        <label class="field"><span>${t('co.cvc')}</span><input id="cvc" inputmode="numeric" autocomplete="cc-csc" placeholder="123" maxlength="4"><em class="err" data-err="cvc"></em></label></div>
-      <label class="field"><span>${t('co.cardName')}</span><input id="cname" autocomplete="cc-name" value="${esc(co.name)}"></label>
-    </div>
-    <div class="co-nav"><button class="btn-text" data-back>${ICON.back} ${t('co.back')}</button><button class="btn btn-primary btn-pay" data-pay>${ICON.lock} ${t('co.pay', { total: money(tt.total) })}</button></div>
-    <p class="secure">${ICON.lock} ${t('co.secure')}</p></div>`;
+    <h3>${t('co.review')}</h3>
+    <dl class="co-review">
+      <div><dt>${t('co.reviewWho')}</dt><dd>${esc(co.name)} · ${esc(co.email)} · ${esc(co.phone)}</dd><button type="button" class="btn-text" data-goto-step="1">${t('co.edit')}</button></div>
+      <div><dt>${t('co.reviewWhen')}</dt><dd>${co.date ? fmtDate(co.date) : ''} · ${esc(co.time)}<br>${when}</dd><button type="button" class="btn-text" data-goto-step="2">${t('co.edit')}</button></div>
+    </dl>
+    <label class="field"><span>${t('co.promo')}</span><input id="promo" autocomplete="off" autocapitalize="characters" placeholder="${t('co.promoPh')}" value="${esc(co.promo)}" maxlength="24"><em class="err" data-err="promo"></em><small class="muted">${t('co.promoNote')}</small></label>
+    <label class="check"><input type="checkbox" id="consent" ${co.consent ? 'checked' : ''}><span>${t('co.consent')}</span></label>
+    <p class="muted small">${t('co.terms', { privacy: `<a href="#/privacidade" target="_blank">${t('co.privacyLink')}</a>`, refund: `<a href="#/cancelamento" target="_blank">${t('co.refundLink')}</a>` })}</p>
+    <em class="err" data-err="geral"></em>
+    <div class="co-nav"><button class="btn-text" data-back>${ICON.back} ${t('co.back')}</button><button class="btn btn-primary btn-pay" data-pay>${ICON.lock} ${t('co.payStripe', { total: money(tt.total) })}</button></div>
+    <p class="secure">${ICON.lock} ${t('co.secureReal')}</p></div>`;
 }
 
-export function renderCheckout() {
+export function renderCheckout(params = {}) {
   if (!cart.items.length) return `<section class="wrap page-pad"><p>${t('co.emptyCart')}</p><a class="btn btn-primary" href="#/loja">${t('nav.shop')}</a></section>`;
-  if (!co.time) co.time = SLOTS[co.method][1];
+  if (!co.time) co.time = slots()[0];
   return `<section class="checkout wrap page-pad">
     <header class="page-head"><h1 class="display-2">${t('co.title')}</h1></header>
     <ol class="co-steps">${[1, 2, 3].map((i) => `<li class="${co.step === i ? 'on' : co.step > i ? 'done' : ''}"><span>${i}</span>${t('co.s' + i)}</li>`).join('')}</ol>
@@ -132,103 +147,129 @@ export function renderCheckout() {
   </section>`;
 }
 
-const luhn = (n) => { let s = 0, alt = false; for (let i = n.length - 1; i >= 0; i--) { let d = +n[i]; if (alt) { d *= 2; if (d > 9) d -= 9; } s += d; alt = !alt; } return s % 10 === 0; };
+const CEP_CALGARY = /^T(1Y|2[A-Z]|3[A-Z])\s?\d[A-Z]\d$/i;
+const novaChave = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now()) + Math.random().toString(36).slice(2));
 
 export function mountCheckout(root, params, rerender) {
+  if (params?.query?.cancelado) { toast(t('co.cancelled')); history.replaceState(null, '', '#/checkout'); co.step = 3; }
   const form = root.querySelector('.co-form');
   if (!form) return;
-  const val = (id) => (form.querySelector('#' + id)?.value || '').trim();
+  if (!dispoAtual()) disponibilidade().then(() => { if (co.step === 2) rerender(); });
+  root.addEventListener('click', (e) => { if (e.target.closest('[data-retry]')) { e.preventDefault(); disponibilidade(true).then(() => rerender()); } });
   const err = (id, msg) => { const e = form.querySelector(`[data-err="${id}"]`); if (e) e.textContent = msg || ''; return !msg; };
-  const collect = () => { ['name', 'email', 'phone', 'address', 'postal', 'date', 'time', 'notes'].forEach((k) => { const el = form.querySelector('#' + k); if (el) co[k] = el.value.trim(); }); };
+  const collect = () => {
+    ['name', 'email', 'phone', 'address', 'postal', 'date', 'time', 'notes', 'promo'].forEach((k) => { const el = form.querySelector('#' + k); if (el) co[k] = el.value.trim(); });
+    const c = form.querySelector('#consent'); if (c) co.consent = c.checked;
+  };
   const validate = () => {
     collect();
     let ok = true;
     if (co.step === 1) {
-      ok = err('name', co.name ? '' : t('co.req')) & err('email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(co.email) ? '' : (co.email ? t('co.emailErr') : t('co.req'))) & err('phone', co.phone ? '' : t('co.req'));
+      ok = err('name', co.name.length >= 2 ? '' : t('co.req')) & err('email', /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(co.email) ? '' : (co.email ? t('co.emailErr') : t('co.req'))) & err('phone', co.phone.replace(/\D/g, '').length >= 10 ? '' : (co.phone ? t('err.telefone') : t('co.req')));
     } else if (co.step === 2) {
-      if (co.method === 'delivery') {
-        ok = err('address', co.address ? '' : t('co.req')) & err('postal', /^T(1Y|2[A-Z]|3[A-Z])\s?\d[A-Z]\d$/i.test(co.postal) ? '' : t('co.postalErr'));
-      }
-      ok = err('date', co.date && co.date >= minDate() ? '' : t('co.dateErr')) && ok;
+      if (co.method === 'delivery') ok = err('address', co.address.length >= 6 ? '' : t('co.req')) & err('postal', CEP_CALGARY.test(co.postal) ? '' : t('co.postalErr'));
+      ok = err('date', co.date ? '' : t('co.datePick')) && ok;
     }
     return !!ok;
   };
   form.addEventListener('submit', (e) => e.preventDefault());
   form.addEventListener('change', (e) => {
-    if (e.target.name === 'method') { collect(); co.method = e.target.value; co.time = SLOTS[co.method][1]; rerender(); }
+    if (e.target.name === 'method') { collect(); co.method = e.target.value; rerender(); }
   });
   form.addEventListener('click', (e) => {
     if (e.target.closest('[data-next]')) { e.preventDefault(); if (validate()) { co.step++; rerender(); window.scrollTo({ top: 0, behavior: 'smooth' }); } }
     if (e.target.closest('[data-back]')) { e.preventDefault(); collect(); co.step--; rerender(); }
+    const g = e.target.closest('[data-goto-step]');
+    if (g) { e.preventDefault(); collect(); co.step = +g.dataset.gotoStep; rerender(); }
     if (e.target.closest('[data-pay]')) { e.preventDefault(); pay(e); }
   });
-  // máscaras do cartão (estilo Stripe)
-  const card = form.querySelector('#card');
-  if (card) {
-    card.addEventListener('input', () => {
-      const d = card.value.replace(/\D/g, '').slice(0, 16);
-      card.value = d.replace(/(.{4})/g, '$1 ').trim();
-      const b = d[0] === '4' ? 'visa' : d[0] === '5' ? 'mc' : d[0] === '3' ? 'amex' : '';
-      form.querySelector('#brand').className = 'brand ' + b;
-      form.querySelector('#brand').textContent = { visa: 'VISA', mc: 'MC', amex: 'AMEX' }[b] || '';
-    });
-    const exp = form.querySelector('#exp');
-    exp.addEventListener('input', () => {
-      const d = exp.value.replace(/\D/g, '').slice(0, 4);
-      exp.value = d.length > 2 ? `${d.slice(0, 2)} / ${d.slice(2)}` : d;
-    });
-    form.querySelector('#cvc').addEventListener('input', (e) => { e.target.value = e.target.value.replace(/\D/g, ''); });
-  }
-  function pay(ev) {
-    const num = val('card').replace(/\s/g, '');
-    const [mm, yy] = val('exp').split('/').map((s) => +s.trim());
-    const now = new Date();
-    const expOk = mm >= 1 && mm <= 12 && yy >= 0 && (2000 + yy > now.getFullYear() || (2000 + yy === now.getFullYear() && mm >= now.getMonth() + 1));
-    const ok = err('card', num.length >= 15 && luhn(num) ? '' : t('co.cardErr')) & err('exp', expOk ? '' : t('co.expErr')) & err('cvc', /^\d{3,4}$/.test(val('cvc')) ? '' : t('co.cvcErr'));
-    if (!ok) return;
+
+  async function pay(ev) {
+    collect();
+    err('promo', ''); err('geral', '');
     const ov = document.getElementById('processing');
-    ov.querySelector('p').textContent = t('co.processing');
+    ov.querySelector('p').textContent = t('co.redirect');
     ov.classList.add('show');
     splash(ev.clientX, ev.clientY, 10);
-    setTimeout(() => {
-      const tt = cart.totals(co.method);
-      const id = 'PS-' + String(Math.floor(1000 + Math.random() * 9000));
-      const order = { id, at: new Date().toISOString(), items: cart.items.map((i) => ({ ...i })), method: co.method, date: co.date, time: co.time, address: co.method === 'delivery' ? `${co.address}, ${co.postal.toUpperCase()}` : '', name: co.name, email: co.email, phone: co.phone, notes: co.notes, totals: tt, card: num.slice(-4) };
+    // mesma chave enquanto o carrinho e os dados não mudarem: clicar duas vezes não cria dois pedidos
+    const assinatura = JSON.stringify([cart.items, co.method, co.date, co.time, co.address, co.postal, co.email, co.promo.toUpperCase()]);
+    let chave = sessionStorage.getItem('ps_chave');
+    if (sessionStorage.getItem('ps_chave_assin') !== assinatura || !chave) { chave = novaChave(); sessionStorage.setItem('ps_chave', chave); sessionStorage.setItem('ps_chave_assin', assinatura); }
+    try {
+      const r = await criarPedido({
+        chave_idempotencia: chave, idioma: lang,
+        cliente: { nome: co.name, email: co.email, telefone: co.phone, aceita_novidades: co.consent },
+        entrega: { tipo: co.method === 'delivery' ? 'entrega' : 'retirada', data: co.date, janela: co.time, endereco: co.address, cep: co.postal },
+        itens: cart.items.map((i) => ({ caixa: i.boxId, qtd: i.qty, nome: itemTitle(i), conteudo: i.contents.map((c) => ({ fudge: c.fudge, crust: c.crust, qty: c.qty })) })),
+        codigo: co.promo, observacoes: co.notes,
+      });
       if (!account.data.user) account.login(co.name, co.email);
-      account.addOrder(order);
-      cart.clear();
-      Object.assign(co, { step: 1, notes: '' });
+      account.update({ phone: co.phone });
+      location.href = r.url; // página de pagamento do Stripe (ou a confirmação, se já pago)
+    } catch (e) {
       ov.classList.remove('show');
-      location.hash = `#/pedido/${id}`;
-      setTimeout(confetti, 300);
-    }, 2300);
+      const c = e.codigo || 'falha';
+      const msg = c === 'codigo_minimo' ? t('err.codigo_minimo', { n: e.extra?.min_tamanho_caixa })
+        : c === 'capacidade' ? t('err.capacidade', { n: e.extra?.restante })
+        : t('err.' + c) !== 'err.' + c ? t('err.' + c) : (e instanceof TypeError ? t('co.offline') : t('err.falha'));
+      if (c.startsWith('codigo')) err('promo', msg);
+      else err('geral', msg);
+      if (['data_indisponivel', 'capacidade'].includes(c)) { disponibilidade(true); }
+      if (c === 'checkout_expirado') sessionStorage.removeItem('ps_chave');
+    }
   }
 }
 
-// ---------------------------------------------------------------- confirmação
+// ---------------------------------------------------------------- confirmação (pedido real, lido do sistema)
 export function renderOrder(params) {
-  const o = account.order(params.id);
-  if (!o) return `<section class="wrap page-pad"><p>${t('ok.notFound')}</p><a class="btn btn-primary" href="#/loja">${t('ok.shop')}</a></section>`;
-  const when = o.method === 'pickup' ? t('ok.pickup', { date: fmtDate(o.date), time: o.time }) : t('ok.delivery', { date: fmtDate(o.date), time: o.time, address: esc(o.address) });
-  const all = o.items.flatMap((i) => i.contents).slice(0, 9);
-  return `<section class="order-ok wrap page-pad">
-    <div class="ok-card card">
-      <img class="ok-seal" src="assets/logo-completo.webp" alt="Porto Sweets">
-      <h1 class="display-2">${t('ok.title')}</h1>
-      <p class="lead">${t('ok.text', { name: esc(o.name.split(' ')[0]), id: `<b>${o.id}</b>`, email: esc(o.email) })}</p>
-      <p class="ok-when">${o.method === 'pickup' ? ICON.pin : ICON.truck} ${when}</p>
-      <div class="ok-trio">${all.slice(0, 5).map((c) => thumbHTML(c.fudge, c.crust, 'mid')).join('')}</div>
-      <div class="sum-row total"><span>${t('co.total')}</span><b>${money(o.totals.total)}</b></div>
-      <div class="cta-row center"><a class="btn btn-primary" href="#/conta">${t('ok.orders')}</a><a class="btn btn-ghost" href="#/loja">${t('ok.shop')}</a></div>
-    </div>
-  </section>`;
+  const token = params.query?.t;
+  if (!token) return `<section class="wrap page-pad"><p>${t('ok.notFound')}</p><a class="btn btn-primary" href="#/loja">${t('ok.shop')}</a></section>`;
+  return `<section class="order-ok wrap page-pad"><div class="ok-card card" id="okCard">
+    <img class="ok-seal" src="assets/logo-completo.webp" alt="Porto Sweets">
+    <h1 class="display-2">${t('ok.waitTitle')}</h1><p class="lead">${t('ok.wait')}</p></div></section>`;
 }
-export function mountOrder(root) {
-  hydrate(root);
-  if (window.gsap) {
-    window.gsap.from(root.querySelector('.ok-seal'), { scale: 0, rotate: -40, duration: 1.2, ease: 'elastic.out(1, 0.5)' });
-    window.gsap.from(root.querySelectorAll('.ok-trio .thumb'), { y: 40, opacity: 0, stagger: 0.08, delay: 0.3, ease: 'back.out(2)' });
-  }
+export function mountOrder(root, params) {
+  const numero = params.id, token = params.query?.t;
+  if (!token) return;
+  let vivo = true, tentativas = 0;
+  const card = root.querySelector('#okCard');
+  const pinta = (p) => {
+    const pago = !['aguardando_pagamento', 'expirado', 'cancelado'].includes(p.status);
+    const combos = p.pedido_itens.flatMap((i) => i.conteudo).slice(0, 5);
+    const when = p.tipo_entrega === 'retirada' ? t('ok.pickup', { date: fmtDate(p.data_entrega), time: p.janela || '' }) : t('ok.delivery', { date: fmtDate(p.data_entrega), time: p.janela || '', address: '' }).replace(/,\s*em\s*\.$|,\s*to\s*\.$/, '.');
+    card.innerHTML = `<img class="ok-seal" src="assets/logo-completo.webp" alt="Porto Sweets">
+      <h1 class="display-2">${pago ? t('ok.title') : t('ok.waitTitle')}</h1>
+      <p class="lead">${pago ? t('ok.textReal', { id: `<b>${p.numero}</b>` }) : p.status === 'aguardando_pagamento' ? t('ok.wait') : t('ok.notPaid', { id: `<b>${p.numero}</b>` })}</p>
+      <p class="ok-when"><span class="status">${t('st.' + p.status)}</span></p>
+      <p class="ok-when">${p.tipo_entrega === 'retirada' ? ICON.pin : ICON.truck} ${when}</p>
+      <div class="ok-trio">${combos.map((c) => thumbHTML(c.fudge, c.crust, 'mid')).join('')}</div>
+      ${p.desconto_cents ? `<div class="sum-row"><span>${p.codigo_promo}</span><b>−${money(p.desconto_cents / 100)}</b></div>` : ''}
+      <div class="sum-row total"><span>${t('co.total')}</span><b>${money(p.total_cents / 100)}</b></div>
+      <div class="cta-row center">${pago ? `<a class="btn btn-primary" href="#/loja">${t('ok.shop')}</a>` : `<a class="btn btn-primary" href="#/carrinho">${t('ok.back')}</a>`}</div>`;
+    hydrate(card);
+    if (pago) {
+      if (!account.order(p.numero)) {
+        account.addOrder({ id: p.numero, token, at: new Date().toISOString(), items: cart.items.length ? cart.items.map((i) => ({ ...i })) : p.pedido_itens.map((i) => ({ contents: i.conteudo, qty: i.qtd })), method: p.tipo_entrega === 'retirada' ? 'pickup' : 'delivery', date: p.data_entrega, time: p.janela, totals: { total: p.total_cents / 100 } });
+        cart.clear();
+        sessionStorage.removeItem('ps_chave');
+        Object.assign(co, { step: 1, notes: '', promo: '' });
+        setTimeout(confetti, 300);
+        if (window.gsap) window.gsap.from(card.querySelectorAll('.ok-trio .thumb'), { y: 40, opacity: 0, stagger: 0.08, ease: 'back.out(2)' });
+      }
+    }
+    return pago || p.status !== 'aguardando_pagamento';
+  };
+  const ciclo = async () => {
+    if (!vivo) return;
+    const p = await statusPedido(numero, token).catch(() => null);
+    if (!vivo) return;
+    if (!p) { card.innerHTML = `<p>${t('ok.notFound')}</p><a class="btn btn-primary" href="#/loja">${t('ok.shop')}</a>`; return; }
+    const final = pinta(p);
+    // o webhook do Stripe costuma chegar em 1–5 s; consulta de novo por até ~1 min
+    if (!final && ++tentativas < 20) setTimeout(ciclo, 3000);
+  };
+  ciclo();
+  return () => { vivo = false; };
 }
 
 // ---------------------------------------------------------------- conta
@@ -245,7 +286,7 @@ export function renderAccount() {
   const orders = account.data.orders, favs = account.data.favorites;
   if (tab === 'data') Object.assign(co, { name: u.name, email: u.email, phone: u.phone || '' });
   const body = tab === 'orders'
-    ? (orders.length ? `<ul class="orders">${orders.map((o) => `<li class="order card"><div><b>${o.id}</b><span class="status">${t('acc.status')}</span><p class="muted small">${fmtDate(o.date)} · ${o.time} · ${o.method === 'pickup' ? t('co.pickup') : t('co.delivery')}</p></div>
+    ? (orders.length ? `<ul class="orders">${orders.map((o) => `<li class="order card"><div><b>${o.id}</b>${o.token ? `<a class="status" href="#/pedido/${o.id}?t=${o.token}">${t('acc.open').split(' ')[0] === 'Abrir' ? 'Ver status' : 'View status'} →</a>` : `<span class="status">${t('acc.status')}</span>`}<p class="muted small">${fmtDate(o.date)} · ${o.time} · ${o.method === 'pickup' ? t('co.pickup') : t('co.delivery')}</p></div>
         <div class="order-thumbs">${o.items.flatMap((i) => i.contents).slice(0, 4).map((c) => thumbHTML(c.fudge, c.crust, 'mini')).join('')}</div><b>${money(o.totals.total)}</b></li>`).join('')}</ul>`
       : `<div class="empty-state">${thumbHTML('coco', 'coco-ralado', 'big')}<p>${t('acc.noOrders')}</p><a class="btn btn-primary" href="#/loja">${t('nav.shop')}</a></div>`)
     : tab === 'favs'

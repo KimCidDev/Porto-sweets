@@ -743,3 +743,25 @@ main { position: relative; z-index: 1; min-height: 70vh; }
   .car-dots i.on { width: 22px; background: var(--rasp); }
 }
 .cart-btn.on { background: var(--rasp); box-shadow: 0 0 0 4px rgba(226, 58, 85, .18); }
+
+/* ---------- Fase 2: checkout real, alérgenos, políticas ---------- */
+.b-alg { margin-top: 10px; line-height: 1.5; }
+.b-alg a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+.co-review { display: grid; gap: 12px; margin: 8px 0 20px; }
+.co-review > div { display: grid; grid-template-columns: 96px 1fr auto; gap: 12px; align-items: start; padding: 12px 0; border-bottom: 1px solid rgba(74, 38, 24, .12); }
+.co-review dt { font-weight: 600; }
+.co-review dd { margin: 0; line-height: 1.5; }
+.check { display: flex; gap: 10px; align-items: flex-start; margin: 14px 0 6px; cursor: pointer; line-height: 1.45; }
+.check input { margin-top: 3px; accent-color: var(--rasp); width: 18px; height: 18px; flex: none; }
+.err[data-err="geral"] { display: block; margin: 8px 0; }
+.legal { max-width: 760px; }
+.legal h2 { font-size: 1.25rem; margin: 32px 0 8px; }
+.legal ul { padding-left: 1.2em; line-height: 1.7; }
+.legal p { line-height: 1.7; }
+.legal a { text-decoration: underline; text-underline-offset: 2px; }
+.tbl { overflow-x: auto; margin: 20px 0; }
+.tbl table { width: 100%; border-collapse: collapse; font-size: .95rem; }
+.tbl th, .tbl td { text-align: left; padding: 10px 12px; border-bottom: 1px solid rgba(74, 38, 24, .12); }
+.tbl th { font-weight: 600; }
+a.status { text-decoration: none; }
+@media (max-width: 560px) { .co-review > div { grid-template-columns: 1fr auto; } .co-review dt { grid-column: 1 / -1; } }

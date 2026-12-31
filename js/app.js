@@ -8,6 +8,8 @@ import * as home from './views/home.js';
 import * as builderV from './views/builder.js';
 import * as shop from './views/shop.js';
 import * as ck from './views/checkout.js';
+import * as legal from './views/legal.js';
+import { disponibilidade } from './api.js';
 
 const ROUTES = {
   '': { render: home.render, mount: home.mount, nav: 'home' },
@@ -18,6 +20,9 @@ const ROUTES = {
   checkout: { render: ck.renderCheckout, mount: ck.mountCheckout, nav: 'carrinho' },
   pedido: { render: ck.renderOrder, mount: ck.mountOrder, nav: 'conta', param: 'id' },
   conta: { render: ck.renderAccount, mount: ck.mountAccount, nav: 'conta' },
+  privacidade: { render: legal.render('privacidade'), mount: legal.mount, nav: '' },
+  cancelamento: { render: legal.render('cancelamento'), mount: legal.mount, nav: '' },
+  alergenos: { render: legal.render('alergenos'), mount: legal.mount, nav: '' },
 };
 
 const app = document.getElementById('app');
@@ -107,9 +112,10 @@ function renderFooter() {
     <div class="foot-brand"><img src="assets/logo-completo.webp" alt="Porto Sweets"><p>${t('foot.tag')}</p></div>
     <div><h4>${t('foot.nav')}</h4><a href="#/montador">${t('nav.builder')}</a><a href="#/loja">${t('nav.shop')}</a><button type="button" data-goto="historia">${t('nav.story')}</button><a href="#/conta">${t('nav.account')}</a></div>
     <div><h4>${t('foot.visit')}</h4><p>${t('foot.visitText', { free: money(FREE_SHIPPING) })}</p></div>
+    <div><h4>${t('foot.legal')}</h4><a href="#/alergenos">${t('foot.allergens')}</a><a href="#/cancelamento">${t('foot.refund')}</a><a href="#/privacidade">${t('foot.privacy')}</a></div>
     <!-- Redes sociais: os ícones (ICON.instagram/tiktok/facebook/whatsapp em ui.js) voltam quando os perfis existirem -->
   </div>
-  <div class="wrap foot-bottom"><span>© ${new Date().getFullYear()} Porto Sweets · ${t('foot.demo')}</span><span>${t('foot.by')} <a href="https://femik.ca" target="_blank" rel="noopener">Femik</a></span></div>`;
+  <div class="wrap foot-bottom"><span>© ${new Date().getFullYear()} Porto Sweets · Calgary, AB</span><span>${t('foot.by')} <a href="https://femik.ca" target="_blank" rel="noopener">Femik</a></span></div>`;
 }
 function updateCount() {
   const el = document.getElementById('cartCount');
@@ -149,6 +155,8 @@ if (window.gsap && window.ScrollTrigger) window.gsap.registerPlugin(window.Scrol
 renderHeader();
 renderFooter();
 initPaint();
+// carrega datas e estoque do sistema; se algum sabor acabou, a tela atual é redesenhada sem ele
+disponibilidade().then((d) => { if (d && (d.recheios_indisponiveis?.length || d.crostas_indisponiveis?.length)) show(false); });
 document.querySelector('#loader p').textContent = t('loader');
 const t0 = performance.now();
 show(false);
