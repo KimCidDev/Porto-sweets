@@ -4,6 +4,7 @@ import { createClient } from "npm:@supabase/supabase-js@2";
 import { admin, cors, json } from "./lib.ts";
 
 const MODELO = "claude-sonnet-5-5";
+const TIPOS = ["image/jpeg", "image/png", "image/webp", "image/gif", "application/pdf"];
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: cors(req) });
@@ -25,10 +26,11 @@ Deno.serve(async (req) => {
   const db = admin();
   const arq = await db.storage.from("recibos").download(path);
   if (arq.error || !arq.data) return json(req, { erro: "arquivo" }, 404);
+  const tipo = arq.data.type || (path.endsWith(".pdf") ? "application/pdf" : "image/jpeg");
+  if (!TIPOS.includes(tipo)) return json(req, { erro: "formato" }, 415);
   const bytes = new Uint8Array(await arq.data.arrayBuffer());
   let bin = ""; for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
   const b64 = btoa(bin);
-  const tipo = arq.data.type || (path.endsWith(".pdf") ? "application/pdf" : "image/jpeg");
 
   const [{ data: ing }, { data: emb }] = await Promise.all([
     db.from("ingredientes").select("id, nome, unidade, apelidos").eq("ativo", true),
@@ -81,6 +83,7 @@ ${catalogo}`;
       preco_total_cents: Number.isInteger(x.preco_total_cents) ? x.preco_total_cents : null,
     };
   });
+  console.log("recibo lido:", itens.length, "itens,", itens.filter((i) => i.ingrediente_id || i.embalagem_id).length, "ligados");
   return json(req, {
     fornecedor: String(lido.fornecedor ?? "").slice(0, 80),
     data: /^\d{4}-\d{2}-\d{2}$/.test(String(lido.data)) ? lido.data : null,
