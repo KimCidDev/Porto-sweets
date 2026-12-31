@@ -437,10 +437,6 @@ function buildCrust(crust, quality = 1) {
 }
 
 // ---------------------------------------------------------------- Brigadeiro
-export const CUP_COLORS = {
-  framboesa: '#e23a55', dourado: '#d4a94e', marinho: '#232a55', branco: '#f5f1ea', chocolate: '#3a1f14',
-};
-
 export class Brigadeiro extends THREE.Group {
   constructor({ fudge, crust, cup = 'framboesa', quality = 1 }) {
     super();

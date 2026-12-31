@@ -124,27 +124,6 @@ export function giftbox(boxId, contents, { thumbs = true, lid = 'marinho' } = {}
   return `<div class="giftbox gb-${box.size} lid-${lid}" style="--cols:${box.cols}"><div class="gb-inner">${cells}</div></div>`;
 }
 
-export function stepper(id, val, min = 1, max = 20) {
-  return `<div class="stepper" data-stepper="${id}" data-min="${min}" data-max="${max}">
-    <button type="button" data-step="-1" aria-label="-">${ICON.minus}</button>
-    <output>${val}</output>
-    <button type="button" data-step="1" aria-label="+">${ICON.plus}</button></div>`;
-}
-export function bindStepper(root, id, onChange) {
-  const el = root.querySelector(`[data-stepper="${id}"]`);
-  if (!el) return;
-  const out = el.querySelector('output');
-  el.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-step]');
-    if (!b) return;
-    const min = +el.dataset.min, max = +el.dataset.max;
-    const v = Math.max(min, Math.min(max, +out.textContent + +b.dataset.step));
-    out.textContent = v;
-    onChange(v);
-  });
-  return (v, max) => { if (max != null) el.dataset.max = max; out.textContent = v; };
-}
-
 let toastTimer;
 export function toast(msg) {
   const box = document.getElementById('toast');

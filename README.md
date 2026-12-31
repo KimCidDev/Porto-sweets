@@ -53,15 +53,13 @@ js/views/*.js         páginas
 assets/               logo (selo, marca, assinatura) + gerar-logo.py
 fonts/                Fraunces e DM Sans (OFL), subset latino
 vendor/               three.js r160, GSAP 3 + ScrollTrigger (local, sem CDN)
-referencias/          fotos de referência enviadas pelo Kim (não usadas no site)
-modelos/              (v2) arquivos .blend e .glb do Blender
 ```
 
 ### Adicionar um sabor novo
 Em `js/data.js`, acrescente um objeto em `FUDGES` (cor, brilho, nome e descrição em PT/EN) ou em `CRUSTS` (com um `kind` existente: `sprinkles`, `chunks`, `pistachio`, `coconut`, `shavings`, `pearls`, `sugar`…). O 3D, o Montador, a loja e o Surpreenda-me passam a usar o sabor novo automaticamente.
 
 ### Blender (v2)
-Na v1 o brigadeiro é procedural, gerado com código no Three.js. Na v2, cada ingrediente pode ser modelado e texturizado no Blender, com mapas PBR e baking, exportado em GLB para `modelos/` e trocado em `getGeo()` em `js/three/brigadeiro.js`, sem mexer no resto do site.
+Na v1 o brigadeiro é procedural, gerado com código no Three.js. Na v2, cada ingrediente pode ser modelado e texturizado no Blender, com mapas PBR e baking, exportado em GLB (numa pasta `modelos/`, a criar) e trocado em `getGeo()` em `js/three/brigadeiro.js`, sem mexer no resto do site.
 
 ## Em aberto
 - Preços finais, lista final de sabores e fotos reais de produto.

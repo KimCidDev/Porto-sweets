@@ -1,7 +1,7 @@
 import { t, L, money } from '../i18n.js';
 import { FUDGES, CRUSTS, BOXES, fudgeById, crustById, boxById, randomCombo, allergens } from '../data.js';
 const algText = (f, c) => `${t('alg.line', { list: allergens(f, c).map((a) => t('alg.' + a)).join(', ') })} <a href="#/alergenos">${t('foot.allergens')} →</a>`;
-import { ICON, GL, esc, thumbHTML, hydrate, giftbox, crustSwatch, comboName, comboText, toast, bumpCart } from '../ui.js';
+import { ICON, GL, esc, thumbHTML, hydrate, giftbox, crustSwatch, comboName, toast, bumpCart } from '../ui.js';
 import { builder, saveBuilder, account, cart } from '../store.js';
 import { Stage } from '../three/brigadeiro.js';
 import { splash } from '../paint.js';

@@ -8,7 +8,6 @@ export const ORIGENS = [
   "http://localhost:8765",
 ];
 export const FUSO = "America/Edmonton";
-export const STATUS_ABERTOS = ["recebido", "confirmado", "em_producao", "pronto", "em_entrega"];
 
 export function cors(req: Request): Record<string, string> {
   const o = req.headers.get("origin") ?? "";
@@ -143,5 +142,3 @@ export async function estoqueLivre(db: SupabaseClient) {
   for (const i of ings ?? []) livre[i.id] = Number(i.estoque) - (total[i.id] ?? 0);
   return livre;
 }
-
-export function centavos(n: number): number { return Math.round(n); }
