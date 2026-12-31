@@ -116,6 +116,7 @@ begin
   return new;
 end $$;
 revoke execute on function public.baixar_ao_ficar_pronto() from public, anon, authenticated;
+drop trigger if exists pedidos_baixa_estoque on pedidos;
 create trigger pedidos_baixa_estoque after update of status on pedidos for each row execute function baixar_ao_ficar_pronto();
 
 -- Apagar a simulação (só admin): desfaz as compras simuladas e seus movimentos
@@ -143,6 +144,8 @@ drop policy if exists equipe_insere on fichas;
 drop policy if exists equipe_altera on fichas;
 drop policy if exists equipe_insere on ficha_itens;
 drop policy if exists equipe_altera on ficha_itens;
+drop policy if exists admin_escreve on fichas;
+drop policy if exists admin_escreve on ficha_itens;
 create policy admin_escreve on fichas for all to authenticated using (e_admin()) with check (e_admin());
 create policy admin_escreve on ficha_itens for all to authenticated using (e_admin()) with check (e_admin());
 
@@ -150,5 +153,7 @@ create policy admin_escreve on ficha_itens for all to authenticated using (e_adm
 insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
 values ('recibos', 'recibos', false, 10485760, array['image/jpeg','image/png','image/webp','image/heic','application/pdf'])
 on conflict (id) do nothing;
+drop policy if exists recibos_le on storage.objects;
+drop policy if exists recibos_grava on storage.objects;
 create policy recibos_le on storage.objects for select to authenticated using (bucket_id = 'recibos' and public.e_equipe());
 create policy recibos_grava on storage.objects for insert to authenticated with check (bucket_id = 'recibos' and public.e_equipe());
