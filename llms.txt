@@ -22,7 +22,8 @@
 ## Menu
 
 - Fillings: Classic Chocolate, Strawberry, Pistachio, Yerba Mate, Mandarin, Lemon Tea, Chili Chocolate, Coconut, Sweet Cream, Passion Fruit
-- Crusts: Chocolate Sprinkles, Cashew, Peanut, Pistachio, Nutmeg, Cinnamon Sugar, Lemon Zest, Shredded Coconut, Toasted Coconut, Chocolate Shavings, Rainbow Sprinkles, Sliced Almond, Red Pearls, Pink Crystal Sugar, Caramel Brûlée, or no crust
+- Crusts (15): Chocolate Sprinkles, Cashew, Peanut, Pistachio, Nutmeg, Cinnamon Sugar, Lemon Zest, Shredded Coconut, Toasted Coconut, Chocolate Shavings, Rainbow Sprinkles, Sliced Almond, Red Pearls, Pink Crystal Sugar, Caramel Brûlée
+- No-crust option: any filling can also be ordered with no crust (16 crust options in total, so 10 × 16 = 160 combinations)
 - Allergens: the website lists allergens for each filling and crust (milk, soy, tree nuts, peanuts). Ask by email before ordering if you have an allergy.
 
 ## About
