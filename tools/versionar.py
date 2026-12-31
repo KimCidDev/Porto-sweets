@@ -13,3 +13,5 @@ html = re.sub(r'css/styles\.css(\?v=\d+)?', f'css/styles.css?v={v}', html)
 html = re.sub(r'src="js/app\.js(\?v=\d+)?"', f'src="js/app.js?v={v}"', html)
 open('index.html', 'w', encoding='utf-8').write(html)
 print('versão', v, '-', len(imports), 'módulos')
+# página em português (/pt/) gerada a partir do index.html atualizado
+exec(open(os.path.join('tools', 'gerar_pt.py'), encoding='utf-8').read())
