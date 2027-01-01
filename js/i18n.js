@@ -29,7 +29,7 @@ const STR = {
     'box.b9': 'Para presentear', 'box.b24': 'Para a mesa', 'box.b50': 'Para a festa', 'box.b100': 'Para o casamento',
 
 
-    'testi.eyebrow': 'Quem já provou', 'testi.title': 'Saudade resolvida.', 'testi.sample': 'depoimento de exemplo',
+    'testi.eyebrow': 'Quem já provou', 'testi.title': 'Saudade resolvida.',
     'deliv.pickup': 'Retirada grátis em Calgary', 'deliv.pickupText': 'o local é enviado na confirmação do pedido.', 'deliv.delivery': 'Entrega agendada em Calgary', 'deliv.deliveryText': '{fee} · grátis acima de {free}. Você escolhe o dia e o horário.', 'deliv.ahead': 'Feitos sob encomenda, com 48h de antecedência.',
     'final.title': 'Monte a tua caixa.', 'final.cta': 'Abrir o Montador',
     'foot.tag': 'Brigadeiros enrolados à mão em Calgary, com sotaque de Porto Alegre.',
@@ -118,7 +118,7 @@ const STR = {
     'box.b9': 'A gift', 'box.b24': 'For the table', 'box.b50': 'For the party', 'box.b100': 'For the wedding',
 
 
-    'testi.eyebrow': 'People who tried it', 'testi.title': 'Saudade, solved.', 'testi.sample': 'sample review',
+    'testi.eyebrow': 'People who tried it', 'testi.title': 'Saudade, solved.',
     'deliv.pickup': 'Free pickup in Calgary', 'deliv.pickupText': 'the location is sent with your order confirmation.', 'deliv.delivery': 'Scheduled delivery in Calgary', 'deliv.deliveryText': '{fee} · free over {free}. You choose the day and time.', 'deliv.ahead': 'Made to order, 48 hours in advance.',
     'final.title': 'Build your box.', 'final.cta': 'Open the Builder',
     'foot.tag': 'Brigadeiros hand-rolled in Calgary, with a Porto Alegre accent.',

@@ -112,18 +112,18 @@ export function render() {
     <svg class="drip" viewBox="0 0 1440 120" preserveAspectRatio="none" aria-hidden="true"><path d="M0,0 H1440 V38 C1400,38 1392,70 1372,96 C1360,112 1340,108 1338,90 C1335,62 1318,44 1270,42 C1210,40 1190,46 1170,62 C1155,74 1150,104 1128,104 C1108,104 1108,74 1092,56 C1070,36 1010,42 940,44 C880,46 868,52 860,70 C852,88 846,118 822,118 C800,118 800,86 790,66 C778,44 740,40 660,42 C600,44 584,48 572,62 C562,74 560,92 544,92 C528,92 528,74 516,60 C500,44 460,40 400,40 C330,40 300,46 290,66 C282,82 280,112 256,112 C232,112 234,80 224,62 C212,40 170,38 120,40 C70,42 56,48 48,64 C40,80 36,98 22,98 C8,98 8,70 0,60 Z"/></svg>
   </section>
 
-  <section class="section testi">
+  ${TESTIMONIALS.length ? `<section class="section testi">
     <div class="wrap">
       <div class="sec-head" data-reveal><p class="eyebrow">${t('testi.eyebrow')}</p><h2>${t('testi.title')}</h2></div>
       <div class="tgrid">
         ${TESTIMONIALS.map((x, i) => `<figure class="tcard" data-reveal style="--tc:${['#fde3e8', '#e9f2d2', '#fdebd7'][i]}">
           <div class="stars">${ICON.star.repeat(x.stars)}</div>
           <blockquote>“${esc(L(x.text))}”</blockquote>
-          <figcaption><b>${esc(x.name)}</b> · ${esc(x.city)} <span class="sample">${t('testi.sample')}</span></figcaption>
+          <figcaption><b>${esc(x.name)}</b> · ${esc(x.city)}</figcaption>
         </figure>`).join('')}
       </div>
     </div>
-  </section>
+  </section>` : ''}
 
   <section class="section final">
     <div class="wrap final-inner" data-reveal>

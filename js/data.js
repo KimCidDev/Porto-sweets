@@ -145,14 +145,9 @@ export const PRODUCTS = [
     desc: { pt: 'Maracujá com coco ralado, coco com coco tostado e bergamota com açúcar cristal rosa.', en: 'Passion fruit with shredded coconut, coconut with toasted coconut and mandarin with pink crystal sugar.' } },
 ];
 
-export const TESTIMONIALS = [
-  { name: 'Ana P.', city: 'Calgary, AB', stars: 5,
-    text: { pt: 'Pedi a caixa de 24 para o aniversário da minha mãe e as pessoas não acreditaram que era brigadeiro feito aqui em Calgary.', en: 'I ordered the 24 box for my mom’s birthday and nobody believed it was brigadeiro made right here in Calgary.' } },
-  { name: 'Mark T.', city: 'Calgary, AB', stars: 5,
-    text: { pt: 'Nunca tinha provado brigadeiro. O de erva-mate com canela virou meu favorito instantâneo.', en: 'I had never tried brigadeiro. Yerba mate with cinnamon sugar became my instant favourite.' } },
-  { name: 'Juliana R.', city: 'Cochrane, AB', stars: 5,
-    text: { pt: 'Montar a caixa no site é viciante. Passei meia hora só apertando o Surpreenda-me.', en: 'Building the box on the site is addictive. I spent half an hour just pressing Surprise me.' } },
-];
+// Depoimentos reais, só com autorização do cliente. Vazio = a seção não aparece no site.
+// Formato: { name: 'Ana P.', city: 'Calgary, AB', stars: 5, text: { pt: '…', en: '…' } }
+export const TESTIMONIALS = [];
 
 // Alérgenos (cozinha única: todos podem conter traços de castanhas e amendoim)
 const ALG_FUDGE = { chocolate: ['leite', 'soja'], 'choc-pimenta': ['leite', 'soja'], pistache: ['leite', 'soja', 'castanhas'],
